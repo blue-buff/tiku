@@ -43,14 +43,16 @@ import requests
 from bs4 import BeautifulSoup
 
 # ── 路径 ──
-BASE_DIR = Path(__file__).resolve().parent  # resolve() 跟随软链接
-_STUDYAGENT = Path(os.environ.get("TIKU_PROJECT_DIR",
-    os.path.expanduser("~/project/STUDYAGENT/get from web")))
-SHARED_DIR = Path(os.environ.get("TIKU_SHARED_DIR",
-    _STUDYAGENT / "shared"))
-DB_PATH = Path(os.environ.get("TIKU_DB_PATH",
-    BASE_DIR / "questions.db"))
-PROJECT_DIR = _STUDYAGENT
+BASE_DIR = Path(__file__).resolve().parent  # resolve() 跟随软链接，拿到真实路径
+PROJECT_DIR = BASE_DIR.parent
+SHARED_DIR = PROJECT_DIR / "shared"
+DB_PATH = BASE_DIR / "questions.db"
+
+# 也支持环境变量覆盖（方便全局安装）
+if os.environ.get("TIKU_SHARED_DIR"):
+    SHARED_DIR = Path(os.environ["TIKU_SHARED_DIR"])
+if os.environ.get("TIKU_DB_PATH"):
+    DB_PATH = Path(os.environ["TIKU_DB_PATH"])
 
 # ── 常量 ──
 BASE_URL = "https://www.chujuan.cn"
@@ -306,7 +308,7 @@ def search(subject=None, knowledge_point=None, question_type=None,
     if subject:
         conds.append("q.subject = ?"); params.append(subject)
     if knowledge_point:
-        conds.append("kp.name = ?"); params.append(knowledge_point)
+        conds.append("kp.name LIKE ?"); params.append(f"%{knowledge_point}%")
     if question_type:
         conds.append("q.question_type = ?"); params.append(question_type)
     if difficulty:
